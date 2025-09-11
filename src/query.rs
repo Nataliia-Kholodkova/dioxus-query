@@ -10,13 +10,13 @@ use std::{
     time::Duration,
 };
 
-use ::warnings::Warning;
-use dioxus_lib::prelude::Task;
-use dioxus_lib::prelude::*;
-use dioxus_lib::signals::{Readable, Writable};
-use dioxus_lib::{
+use dioxus::prelude::*;
+use dioxus::{
     hooks::{use_memo, use_reactive},
     signals::CopyValue,
+};
+use dioxus_core::{
+    provide_root_context, spawn_forever, use_drop, ReactiveContext, SuspendedFuture, Task,
 };
 use futures_util::stream::{FuturesUnordered, StreamExt};
 use tokio::sync::Notify;
@@ -533,14 +533,14 @@ pub struct QueryReader<Q: QueryCapability> {
 }
 
 impl<Q: QueryCapability> QueryReader<Q> {
-    pub fn state(&self) -> Ref<QueryStateData<Q>> {
+    pub fn state(&self) -> Ref<'_, QueryStateData<Q>> {
         self.state.borrow()
     }
 
     /// Get the result of the query.
     ///
     /// **This method will panic if the query is not settled.**
-    pub fn as_settled(&self) -> Ref<Result<Q::Ok, Q::Err>> {
+    pub fn as_settled(&self) -> Ref<'_, Result<Q::Ok, Q::Err>> {
         Ref::map(self.state.borrow(), |state| match state {
             QueryStateData::Settled { res, .. } => res,
             _ => panic!("Query is not settled."),
@@ -610,9 +610,6 @@ impl<Q: QueryCapability> UseQuery<Q> {
         Q::Ok: Clone,
         Q::Err: Clone,
     {
-        let _allow_write_in_component_body =
-            ::warnings::Allow::new(warnings::signal_write_in_component_body::ID);
-
         let storage = consume_context::<QueriesStorage<Q>>();
         let mut storage = storage.storage.write_unchecked();
         let query_data = storage.get_mut(&self.query.peek()).unwrap();
