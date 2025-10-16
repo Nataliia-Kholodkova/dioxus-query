@@ -235,8 +235,8 @@ impl<Q: QueryCapability> QueriesStorage<Q> {
                     // Run the query
                     QueriesStorage::<Q>::run_queries(&[(&query_clone, &query_data_clone)]).await;
                 }
-            })
-            .expect("Failed to spawn interval task.");
+            });
+            // .expect("Failed to spawn interval task.");
             *interval_task = Some((interval, task));
         }
 
@@ -256,14 +256,14 @@ impl<Q: QueryCapability> QueriesStorage<Q> {
 
         // Spawn clean up task if there no more reactive contexts
         if query_data.reactive_contexts.lock().unwrap().is_empty() {
-            *query_data.clean_task.borrow_mut() = spawn_forever(async move {
+            *query_data.clean_task.borrow_mut() = Some(spawn_forever(async move {
                 // Wait as long as the stale time is configured
                 time::sleep(query.clean_time).await;
 
                 // Finally clear the query
                 let mut storage = storage_clone.write();
                 storage.remove(&query);
-            });
+            }));
         }
     }
 
@@ -318,14 +318,14 @@ impl<Q: QueryCapability> QueriesStorage<Q> {
 
         // Spawn clean up task if there no more reactive contexts
         if query_data.reactive_contexts.lock().unwrap().is_empty() {
-            *query_data.clean_task.borrow_mut() = spawn_forever(async move {
+            *query_data.clean_task.borrow_mut() = Some(spawn_forever(async move {
                 // Wait as long as the stale time is configured
                 time::sleep(query.clean_time).await;
 
                 // Finally clear the query
                 let mut storage = storage.storage.write();
                 storage.remove(&query);
-            });
+            }));
         }
 
         QueryReader {
